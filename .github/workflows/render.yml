@@ -1,0 +1,32 @@
+name: Render Quadrantids 2027 Short
+on:
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: 'Render resolution'
+        required: true
+        default: 'Video'
+        type: choice
+        options: [Video, Preview]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libnss3 libgbm1 libatk-bridge2.0-0 libgtk-3-0 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libegl1 libgles2 libgl1
+          sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2
+      - run: npm install --no-audit --no-fund && npx remotion browser ensure
+      - env:
+          VIDEO: 05_quadrantids_full
+        run: mkdir -p out && npx remotion render src/index.ts "${{ github.event.inputs.quality || 'Video' }}" out/quadrantids_2027.mp4 --gl=swangle --concurrency=4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quadrantids-2027-mp4
+          path: out/quadrantids_2027.mp4
+          retention-days: 14
